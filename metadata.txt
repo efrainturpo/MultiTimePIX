@@ -1,0 +1,20 @@
+[general]
+name=MultiTimePIX
+qgisMinimumVersion=3.22
+qgisMaximumVersion=3.99
+description=Synchronized multi-panel viewer for comparing raster imagery and coding point layer attributes in QGIS.
+about=MultiTimePIX provides a synchronized multi-panel map grid for comparing multiple raster layers (such as multi-temporal satellite imagery, spectral composites, or reference basemaps) alongside point layers loaded in QGIS. It includes consecutive integer-field point navigation, a vertical multi-field attribute editor that automatically discovers all layer fields (e.g. year1981, year1982, year1983), and an editable class legend (ID, Class, Color) with JSON import/export and QGIS project persistence.
+version=1.0.0
+author=Efrain Yury Turpo Cayo
+email=sigyury@gmail.com
+homepage=https://github.com/efrainturpo/MultiTimePIX
+tracker=https://github.com/efrainturpo/MultiTimePIX/issues
+repository=https://github.com/efrainturpo/MultiTimePIX.git
+category=Raster
+tags=raster,multitemporal,multipanel,points,comparison,visualization,sync,labeling
+icon=resources/icon.png
+experimental=False
+deprecated=False
+hasProcessingProvider=no
+license=GPL-2.0-or-later
+changelog=1.0.0 - Initial release with synchronized multi-panel raster viewer, consecutive point navigator, multi-field attribute editor, customizable legend, and English/Spanish i18n support.
