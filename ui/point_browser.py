@@ -282,12 +282,22 @@ class PointBrowserWidget(QWidget):
         return False
 
     def select_feature_by_value(self, value_text: str, emit_signal: bool = True) -> bool:
-        """Jump directly to the first feature whose selected field matches value_text."""
+        """Jump directly to the first feature whose selected field matches value_text.
+
+        Numbers are compared by value ("26" matches 26 and 26.0). The feature ID is
+        only used when no navigation field is selected ("FID only"), so typing a
+        value never jumps to a different point that happens to have that FID.
+        """
         target = value_text.strip()
         if not target:
             return False
+        use_fid = not self.selected_display_field()
+        target_num = self._to_number(target)
         for idx, (fid, val) in enumerate(self._ordered_items):
-            if val.strip() == target or str(fid) == target:
+            candidate = str(fid) if use_fid else val.strip()
+            if candidate == target or (
+                target_num is not None and self._to_number(candidate) == target_num
+            ):
                 self._set_current_index(idx, emit_signal=emit_signal)
                 return True
         return False
@@ -416,8 +426,18 @@ class PointBrowserWidget(QWidget):
             return (1, stripped.lower(), fid)
 
     @staticmethod
+    def _to_number(text: str) -> Optional[float]:
+        try:
+            return float(text.replace(",", "."))
+        except (TypeError, ValueError):
+            return None
+
+    @staticmethod
     def _format_attr(value) -> str:
+        """Text for a field value; whole numbers stored as Real show without decimals."""
         if value is None:
             return ""
+        if isinstance(value, float) and value.is_integer():
+            return str(int(value))
         text = str(value)
         return "" if text == "NULL" else text

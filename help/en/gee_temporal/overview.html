@@ -1,0 +1,21 @@
+<html><head><meta charset="utf-8"><style>body{font-family:sans-serif;font-size:10pt;} h3{margin:4px 0 6px 0;color:#1f5f8b;} code{background:#f0f0f0;} .ex{background:#eef6ee;border-left:3px solid #4a9a4a;padding:4px 6px;margin:6px 0;} .warn{background:#fff8e1;border-left:3px solid #f0c36d;padding:4px 6px;margin:6px 0;}</style></head><body>
+<h3>Load GEE temporal imagery: general guide</h3>
+<p>This module loads one QGIS layer per year from an Earth Engine <b>ImageCollection</b> of periodic mosaics (for example, one annual mosaic per year). Each layer is streamed as XYZ tiles rendered by Earth Engine.</p>
+<p><b>Before you start</b></p>
+<ol>
+<li>Install the Python dependencies (module 1).</li>
+<li>Authenticate Earth Engine with your Google Cloud project (module 2).</li>
+<li>Make sure your account or Cloud project can read the asset.</li>
+</ol>
+<p><b>Steps</b></p>
+<ol>
+<li><b>Asset ID</b>: path of the ImageCollection.</li>
+<li><b>Filter property</b>: numeric property that stores the year.</li>
+<li><b>Tstart / Tend</b>: range of years to load (inclusive).</li>
+<li><b>RGB bands</b> and <b>Min / Max</b>: how the images are displayed.</li>
+<li><b>Layer prefix</b>: layer names become <code>Prefix_Year</code>.</li>
+<li>Click <b>Load Mosaics into QGIS</b>.</li>
+</ol>
+<p>Click any field on the left to see its detailed explanation here.</p>
+<div class="warn">Rendering happens on Earth Engine servers: you need an internet connection and the requests count toward your Earth Engine usage.</div>
+</body></html>

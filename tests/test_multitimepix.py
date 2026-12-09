@@ -36,6 +36,7 @@ if PARENT_DIR not in sys.path:
     sys.path.insert(0, PARENT_DIR)
 
 MultiTimePIX = __import__(PKG_NAME)
+from MultiTimePIX.core.field_series import build_field_series, subsequent_fields
 from MultiTimePIX.core.grid_utils import GRID_PRESETS, compute_auto_grid
 from MultiTimePIX.core.layer_utils import (
     find_nearest_point_feature,
@@ -54,9 +55,14 @@ from MultiTimePIX.ui.gee_temporal_dialog import (
     add_gee_tile_layers,
     parse_rgb_bands,
 )
+from MultiTimePIX.ui.attribute_editor import SETTING_PROPAGATE, FieldEditorWidget
+from MultiTimePIX.ui.help_panel import help_file_path
 from MultiTimePIX.ui.highres_imagery_dialog import (
+    SETTINGS_KEY_CUSTOM,
     HighResImageryDialog,
+    load_custom_sources,
     load_highres_layers,
+    validate_xyz_url,
 )
 from MultiTimePIX.ui.install_deps_dialog import find_missing_dependencies
 from MultiTimePIX.ui.legend_panel import LegendEntry
@@ -350,6 +356,20 @@ class TestMultiTimePIX(unittest.TestCase):
         self.assertEqual(temp_dlg.spin_t_start.value(), 1985)
         self.assertEqual(temp_dlg.spin_t_end.value(), 2026)
         self.assertEqual(parse_rgb_bands("swir1, nir, red"), ["swir1", "nir", "red"])
+
+        # Module 4: contextual help panel, with an EN and ES file for every topic
+        self.assertIsNotNone(temp_dlg.help_panel)
+        self.assertEqual(temp_dlg.help_panel.current_topic, "overview")
+        topics = {"overview", "asset", "property", "time_range", "bands",
+                  "stretch", "prefix", "group", "loading"}
+        for lang in ("en", "es"):
+            for topic in topics:
+                path = help_file_path("gee_temporal", topic, lang)
+                self.assertIsNotNone(path, f"missing help {lang}/{topic}")
+                self.assertIn(os.sep + lang + os.sep, path)
+        temp_dlg.help_panel.show_topic("bands")
+        self.assertIn("swir1", temp_dlg.help_panel.browser.toPlainText())
+        self.assertIn(os.sep + "en" + os.sep, help_file_path("gee_temporal", "asset", "fr"))
         auth_dlg.close()
         temp_dlg.close()
 
@@ -370,6 +390,44 @@ class TestMultiTimePIX(unittest.TestCase):
             [lyr.name() for lyr in loaded_hr],
             ["Bing VirtualEarth", "Esri Satellite", "Google Satellite"],
         )
+        # Attribution and terms of use are stored in the layer metadata
+        for lyr in loaded_hr:
+            rights = " ".join(lyr.metadata().rights())
+            self.assertTrue(rights, f"{lyr.name()} has no attribution")
+            self.assertIn("http", rights)
+
+        # Module 3: custom XYZ URL validation and persistence
+        self.assertIsNone(validate_xyz_url("https://a.tile.example.org/{z}/{x}/{y}.png"))
+        self.assertIsNone(validate_xyz_url("https://example.org/tiles/{q}.jpeg"))
+        self.assertIsNotNone(validate_xyz_url(""))
+        self.assertIsNotNone(validate_xyz_url("ftp://example.org/{z}/{x}/{y}.png"))
+        self.assertIsNotNone(validate_xyz_url("https://example.org/{z}/{x}.png"))
+
+        settings = QgsSettings()
+        old_custom = settings.value(SETTINGS_KEY_CUSTOM, "")
+        try:
+            settings.setValue(SETTINGS_KEY_CUSTOM, "")
+            custom_dlg = HighResImageryDialog()
+            self.assertIsNotNone(
+                custom_dlg.add_custom_source("My tiles", "ftp://bad/{z}/{x}/{y}")
+            )
+            self.assertIsNotNone(
+                custom_dlg.add_custom_source("Google Satellite", "https://x/{z}/{x}/{y}")
+            )
+            self.assertIsNone(
+                custom_dlg.add_custom_source(
+                    "My tiles", "https://tiles.example.org/{z}/{x}/{y}.png", 18
+                )
+            )
+            self.assertIn("My tiles", custom_dlg.selected_names())
+            stored = load_custom_sources()
+            self.assertEqual([s.name for s in stored], ["My tiles"])
+            self.assertEqual(stored[0].zmax, 18)
+            custom_dlg.remove_custom_source("My tiles")
+            self.assertEqual(load_custom_sources(), [])
+            custom_dlg.close()
+        finally:
+            settings.setValue(SETTINGS_KEY_CUSTOM, old_custom)
 
         # Module 4: GEE Temporal Asset task with mocked earthengine-api
         class _FakeFilter:
@@ -448,6 +506,82 @@ class TestMultiTimePIX(unittest.TestCase):
                 [lyr.name() for lyr in loaded_gee],
                 ["Mosaic_1985", "Mosaic_1986"],
             )
+
+    def test_series_detection(self):
+        names = ["id", "yea2000", "yea2001", "yea2003", "year1", "year2", "year10",
+                 "month01", "month2", "obs", "area2"]
+        series = build_field_series(names)
+        self.assertEqual(series["yea"], ["yea2000", "yea2001", "yea2003"])
+        self.assertEqual(series["year"], ["year1", "year2", "year10"])
+        self.assertEqual(series["month"], ["month01", "month2"])
+        self.assertNotIn("area", series)
+        self.assertEqual(subsequent_fields("yea2001", names), ["yea2003"])
+        self.assertEqual(subsequent_fields("obs", names), [])
+        self.assertEqual(subsequent_fields("month01", names, allowed_prefix="yea"), [])
+
+    def test_series_propagation_in_editor(self):
+        uri = ("Point?crs=EPSG:4326&field=id:double&field=obs:string"
+               + "".join(f"&field=yea{y}:integer" for y in range(2000, 2006))
+               + "".join(f"&field=month{m}:integer" for m in range(1, 4)))
+        layer = QgsVectorLayer(uri, "lulc_points", "memory")
+        self.assertTrue(layer.isValid())
+        feat = QgsFeature(layer.fields())
+        feat.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(0, 0)))
+        feat["id"] = 1.0
+        layer.dataProvider().addFeatures([feat])
+        fid = next(layer.getFeatures()).id()
+
+        settings = QgsSettings()
+        old_propagate = settings.value(SETTING_PROPAGATE, True, type=bool)
+        editor = FieldEditorWidget()
+        try:
+            editor.chk_propagate.setChecked(True)
+            editor.set_protected_fields(["id"])
+            editor.load_feature(layer, fid)
+            self.assertTrue(editor.set_selected_series_prefix("yea"))
+
+            def select(field):
+                editor.fields_table.clearSelection()
+                editor.fields_table.selectRow(editor._row_of_field(field))
+
+            def values(prefix, rng):
+                return [editor._edited_values[f"{prefix}{n}"] for n in rng]
+
+            select("yea2000")
+            editor.apply_class_code("3")
+            self.assertEqual(values("yea", range(2000, 2006)), ["3"] * 6)
+
+            select("yea2003")
+            editor.apply_class_code("5")
+            self.assertEqual(values("yea", range(2000, 2006)), ["3", "3", "3", "5", "5", "5"])
+
+            # Other series (not selected) and non-series fields are untouched
+            select("month1")
+            editor.apply_class_code("7")
+            self.assertEqual(values("month", range(1, 4)), ["7", "", ""])
+            self.assertEqual(editor._edited_values["obs"], "")
+            self.assertEqual(editor._edited_values["id"], "1.0")
+
+            # Manual cell edit propagates; emptying a cell does not
+            row = editor._row_of_field("yea2004")
+            editor.fields_table.item(row, 1).setText("8")
+            self.assertEqual(values("yea", range(2003, 2006)), ["5", "8", "8"])
+            editor.fields_table.item(row, 1).setText("")
+            self.assertEqual(values("yea", range(2004, 2006)), ["", "8"])
+
+            # With propagation off only the edited field changes
+            editor.chk_propagate.setChecked(False)
+            select("yea2001")
+            editor.apply_class_code("9")
+            self.assertEqual(values("yea", range(2000, 2004)), ["3", "9", "3", "5"])
+
+            self.assertTrue(editor.save_changes())
+            saved = layer.getFeature(fid)
+            self.assertEqual([saved[f"yea{y}"] for y in range(2000, 2006)], [3, 9, 3, 5, None, 8])
+            self.assertEqual(saved["id"], 1.0)
+        finally:
+            editor.close()
+            settings.setValue(SETTING_PROPAGATE, old_propagate)
 
     def test_publication_requirements_and_i18n(self):
         issues = validate_repository_ready(REPO_ROOT)

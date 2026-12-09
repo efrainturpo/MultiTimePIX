@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """Vertical field editor panel for coding attributes of QGIS point layers."""
 
-from typing import Dict, List, Optional
+import hashlib
+from typing import Dict, Iterable, List, Optional, Set, Tuple
 
-from qgis.core import QgsFeature, QgsField, QgsFields, QgsVectorLayer
+from qgis.core import QgsFeature, QgsField, QgsFields, QgsSettings, QgsVectorLayer
 from qgis.PyQt.QtCore import Qt, QVariant, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QIcon, QKeySequence, QPixmap
 from qgis.PyQt.QtWidgets import (
@@ -24,8 +25,18 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
+from ..core.field_series import (
+    build_field_series,
+    describe_series,
+    series_prefix_of,
+    subsequent_fields,
+)
 from ..core.i18n import tr
 from .legend_panel import LegendEntry
+
+SETTING_PROPAGATE = "MultiTimePIX/editor/propagate_series"
+SETTING_SERIES_PREFIX = "MultiTimePIX/editor/series_prefix/"
+ALL_SERIES = ""
 
 
 class FieldEditorWidget(QWidget):
@@ -43,6 +54,9 @@ class FieldEditorWidget(QWidget):
         self._edited_values: Dict[str, str] = {}
         self._dirty = False
         self._suppress_table_signal = False
+        self._protected_fields: Set[str] = set()
+        self._series: Dict[str, List[str]] = {}
+        self._suppress_series_signal = False
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -72,6 +86,34 @@ class FieldEditorWidget(QWidget):
         self.btn_quick_apply.clicked.connect(self._on_quick_apply_clicked)
         quick_row.addWidget(self.btn_quick_apply)
         layout.addLayout(quick_row)
+
+        # Propagation of a class to the later fields of the same series
+        propagate_row = QHBoxLayout()
+        propagate_row.setSpacing(4)
+        self.chk_propagate = QCheckBox(tr("Propagate to later fields"), group)
+        self.chk_propagate.setToolTip(
+            tr(
+                "When a class is assigned to a field of the selected series, copy it to "
+                "all later fields of that series (never to earlier ones)."
+            )
+        )
+        self.chk_propagate.setChecked(
+            QgsSettings().value(SETTING_PROPAGATE, True, type=bool)
+        )
+        self.chk_propagate.toggled.connect(self._on_propagate_toggled)
+        propagate_row.addWidget(self.chk_propagate)
+
+        propagate_row.addWidget(QLabel(tr("Series:"), group))
+        self.series_combo = QComboBox(group)
+        self.series_combo.setToolTip(
+            tr(
+                "Fields whose name is this prefix followed by a number "
+                "(e.g. yea2000, yea2001...). Other fields are only edited manually."
+            )
+        )
+        self.series_combo.currentIndexChanged.connect(self._on_series_changed)
+        propagate_row.addWidget(self.series_combo, 1)
+        layout.addLayout(propagate_row)
 
         # Field filter
         self.field_filter_input = QLineEdit(group)
@@ -160,6 +202,7 @@ class FieldEditorWidget(QWidget):
         self._field_names = (
             [f.name() for f in self._layer.fields()] if self._layer is not None else []
         )
+        self._refresh_series()
         self._populate_fields_table()
         self.lbl_feature.setText(
             tr("Layer: {0} — select a point").format(self._layer.name())
@@ -186,10 +229,15 @@ class FieldEditorWidget(QWidget):
             self.set_layer(layer)
             return
 
-        if self._layer is None or self._layer.id() != layer.id():
+        layer_changed = self._layer is None or self._layer.id() != layer.id()
+        if layer_changed:
             self._layer = layer
 
-        self._field_names = [f.name() for f in layer.fields()]
+        new_names = [f.name() for f in layer.fields()]
+        fields_changed = new_names != self._field_names
+        self._field_names = new_names
+        if layer_changed or fields_changed:
+            self._refresh_series()
         feature = layer.getFeature(fid)
         if not feature.isValid():
             self._current_fid = None
@@ -219,7 +267,11 @@ class FieldEditorWidget(QWidget):
         return self._dirty
 
     def apply_class_code(self, code: str) -> None:
-        """Apply a class code to selected field rows (and advance if single row)."""
+        """Apply a class code to the selected field rows.
+
+        With propagation enabled, the code is also copied to the later fields of the
+        selected series, starting from the earliest selected field of that series.
+        """
         if self._layer is None or self._current_fid is None:
             return
         selected_rows = sorted(
@@ -232,6 +284,7 @@ class FieldEditorWidget(QWidget):
             else:
                 return
 
+        selected_fields: List[str] = []
         self._suppress_table_signal = True
         try:
             for row in selected_rows:
@@ -243,17 +296,186 @@ class FieldEditorWidget(QWidget):
                 val_item.setText(code)
                 self._edited_values[field_name] = code
                 self._update_row_legend_badge(row, code)
+                selected_fields.append(field_name)
         finally:
             self._suppress_table_signal = False
 
+        propagated, skipped = self._propagate_from(selected_fields, code)
+
         self._dirty = True
         self._update_controls_state()
+        self._show_assign_status(code, selected_fields, propagated, skipped)
 
-        # Advance to next field automatically when editing row-by-row
-        if len(selected_rows) == 1:
+        # Advance to next field when editing row-by-row without propagation
+        if len(selected_rows) == 1 and not self._propagation_applies(selected_fields[:1]):
             next_row = selected_rows[0] + 1
             if next_row < self.fields_table.rowCount():
                 self.fields_table.selectRow(next_row)
+
+    # ------------------------------------------------------------------
+    # Series propagation
+    # ------------------------------------------------------------------
+    def set_protected_fields(self, field_names: Iterable[Optional[str]]) -> None:
+        """Fields that propagation must never modify (e.g. the navigation ID field)."""
+        self._protected_fields = {name for name in field_names if name}
+
+    def propagation_enabled(self) -> bool:
+        return self.chk_propagate.isChecked()
+
+    def selected_series_prefix(self) -> str:
+        """Selected series prefix, or ALL_SERIES ("") for every detected series."""
+        data = self.series_combo.currentData()
+        return data if isinstance(data, str) else ALL_SERIES
+
+    def set_selected_series_prefix(self, prefix: str) -> bool:
+        idx = self.series_combo.findData(prefix)
+        if idx < 0:
+            return False
+        self.series_combo.setCurrentIndex(idx)
+        return True
+
+    def propagation_targets(self, field_name: str) -> List[str]:
+        """Later fields of ``field_name``'s series that propagation would modify."""
+        if not self.propagation_enabled() or self._layer is None:
+            return []
+        if field_name in self._protected_fields:
+            return []
+        targets = subsequent_fields(
+            field_name,
+            self._field_names,
+            exclude=self._protected_fields,
+            allowed_prefix=self.selected_series_prefix() or None,
+        )
+        return [name for name in targets if self._is_field_writable(name)]
+
+    def _propagation_applies(self, field_names: List[str]) -> bool:
+        return any(self.propagation_targets(name) for name in field_names)
+
+    def _propagate_from(
+        self, edited_fields: List[str], code: str
+    ) -> Tuple[List[str], List[str]]:
+        """Copy ``code`` to later fields of each series touched by ``edited_fields``.
+
+        Returns (propagated_fields, skipped_fields_with_invalid_type).
+        """
+        if not code.strip() or not self.propagation_enabled() or self._layer is None:
+            return [], []
+
+        # Earliest edited field per series
+        earliest: Dict[str, str] = {}
+        for name in edited_fields:
+            prefix = series_prefix_of(name, self._series)
+            if prefix is None:
+                continue
+            order = self._series[prefix]
+            if prefix not in earliest or order.index(name) < order.index(earliest[prefix]):
+                earliest[prefix] = name
+
+        fields = self._layer.fields()
+        propagated: List[str] = []
+        skipped: List[str] = []
+        already = set(edited_fields)
+        self._suppress_table_signal = True
+        try:
+            for start_field in earliest.values():
+                for target in self.propagation_targets(start_field):
+                    if target in already:
+                        continue
+                    field = fields.field(fields.indexOf(target))
+                    try:
+                        self._convert_value(code, field)
+                    except ValueError:
+                        skipped.append(target)
+                        continue
+                    self._set_field_value(target, code)
+                    propagated.append(target)
+        finally:
+            self._suppress_table_signal = False
+        return propagated, skipped
+
+    def _set_field_value(self, field_name: str, code: str) -> None:
+        self._edited_values[field_name] = code
+        row = self._row_of_field(field_name)
+        if row < 0:
+            return
+        val_item = self.fields_table.item(row, 1)
+        if val_item is not None:
+            val_item.setText(code)
+        self._update_row_legend_badge(row, code)
+
+    def _row_of_field(self, field_name: str) -> int:
+        for row in range(self.fields_table.rowCount()):
+            item = self.fields_table.item(row, 0)
+            if item is not None and item.data(Qt.UserRole) == field_name:
+                return row
+        return -1
+
+    def _is_field_writable(self, field_name: str) -> bool:
+        if self._layer is None:
+            return False
+        fields = self._layer.fields()
+        idx = fields.indexOf(field_name)
+        if idx < 0:
+            return False
+        return fields.fieldOrigin(idx) in (QgsFields.OriginProvider, QgsFields.OriginEdit)
+
+    def _show_assign_status(
+        self,
+        code: str,
+        edited_fields: List[str],
+        propagated: List[str],
+        skipped: List[str],
+    ) -> None:
+        if not edited_fields:
+            return
+        if propagated:
+            msg = tr("Class {0} assigned to {1} and propagated to {2} field(s) ({3}–{4}). Unsaved.").format(
+                code, ", ".join(edited_fields), len(propagated), propagated[0], propagated[-1]
+            )
+        else:
+            msg = tr("Class {0} assigned to {1}. Unsaved.").format(code, ", ".join(edited_fields))
+        if skipped:
+            msg += " " + tr("Skipped (invalid type): {0}").format(", ".join(skipped))
+        self.lbl_status.setText(msg)
+
+    def _refresh_series(self) -> None:
+        """Rebuild the series selector from the current layer fields."""
+        self._series = build_field_series(self._field_names)
+        self._suppress_series_signal = True
+        try:
+            self.series_combo.clear()
+            self.series_combo.addItem(tr("All series"), ALL_SERIES)
+            for prefix in sorted(self._series):
+                self.series_combo.addItem(
+                    describe_series(prefix, self._series[prefix]), prefix
+                )
+
+            saved = None
+            if self._layer is not None:
+                saved = QgsSettings().value(self._series_setting_key(), None)
+            if saved is not None and self.series_combo.findData(str(saved)) >= 0:
+                self.series_combo.setCurrentIndex(self.series_combo.findData(str(saved)))
+            elif len(self._series) == 1:
+                self.series_combo.setCurrentIndex(1)
+            else:
+                self.series_combo.setCurrentIndex(0)
+        finally:
+            self._suppress_series_signal = False
+        self.series_combo.setEnabled(bool(self._series) and self.chk_propagate.isChecked())
+
+    def _series_setting_key(self) -> str:
+        source = self._layer.source() if self._layer is not None else ""
+        digest = hashlib.md5(source.encode("utf-8")).hexdigest()
+        return SETTING_SERIES_PREFIX + digest
+
+    def _on_series_changed(self, _index: int) -> None:
+        if self._suppress_series_signal or self._layer is None:
+            return
+        QgsSettings().setValue(self._series_setting_key(), self.selected_series_prefix())
+
+    def _on_propagate_toggled(self, checked: bool) -> None:
+        QgsSettings().setValue(SETTING_PROPAGATE, bool(checked))
+        self.series_combo.setEnabled(bool(self._series) and checked)
 
     def discard_changes(self) -> None:
         if self._layer is None or self._current_fid is None:
@@ -412,7 +634,12 @@ class FieldEditorWidget(QWidget):
         finally:
             self._suppress_table_signal = False
         self._dirty = True
-        self.lbl_status.setText(tr("Unsaved changes..."))
+        # An emptied cell never propagates
+        propagated, skipped = self._propagate_from([field_name], text) if text else ([], [])
+        if propagated or skipped:
+            self._show_assign_status(text, [field_name], propagated, skipped)
+        else:
+            self.lbl_status.setText(tr("Unsaved changes..."))
         self._update_controls_state()
 
     def _on_quick_apply_clicked(self) -> None:

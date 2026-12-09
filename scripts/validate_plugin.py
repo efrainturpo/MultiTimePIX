@@ -84,7 +84,7 @@ def validate_repository_ready(repo_root: str) -> List[str]:
         if url_val and not (url_val.startswith("https://") or url_val.startswith("http://")):
             errors.append(f"metadata.txt '{url_key}' must be an http(s) URL: '{url_val}'")
 
-    for req_icon in ("resources/python.png", "resources/gee.png", "resources/icono1.png"):
+    for req_icon in ("resources/python.png", "resources/gee.png", "resources/multitimepix_icon.png"):
         if not os.path.isfile(os.path.join(repo_root, req_icon)):
             errors.append(f"Missing module icon file: {req_icon}")
 

@@ -21,11 +21,14 @@ from qgis.PyQt.QtWidgets import (
     QProgressBar,
     QPushButton,
     QSpinBox,
+    QSplitter,
     QVBoxLayout,
+    QWidget,
 )
 
 from ..core.i18n import tr
 from .gee_auth_dialog import get_saved_gee_project
+from .help_panel import HelpPanel
 from .highres_imagery_dialog import build_xyz_uri
 
 SETTING_ASSET = "multitimepix/gee_temporal_asset"
@@ -36,6 +39,8 @@ SETTING_BANDS = "multitimepix/gee_temporal_bands"
 SETTING_MIN = "multitimepix/gee_temporal_min"
 SETTING_MAX = "multitimepix/gee_temporal_max"
 SETTING_PREFIX = "multitimepix/gee_temporal_prefix"
+SETTING_HELP_VISIBLE = "multitimepix/gee_temporal_help_visible"
+HELP_MODULE = "gee_temporal"
 
 
 def parse_rgb_bands(bands_text: str) -> List[str]:
@@ -183,7 +188,7 @@ class GEETemporalAssetsDialog(QDialog):
         self.setWindowTitle(tr("Load GEE Temporal Imagery Asset"))
         if icon_path and os.path.exists(icon_path):
             self.setWindowIcon(QIcon(icon_path))
-        self.resize(500, 390)
+        self.resize(900, 480)
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
         self.task: Optional[GEETemporalLoadTask] = None
 
@@ -199,7 +204,13 @@ class GEETemporalAssetsDialog(QDialog):
         default_max = float(settings.value(SETTING_MAX, 5000.0))
         default_prefix = settings.value(SETTING_PREFIX, "Mosaic", type=str)
 
-        root = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        self.splitter = QSplitter(Qt.Horizontal, self)
+        self.splitter.setChildrenCollapsible(False)
+        form_widget = QWidget(self.splitter)
+        form_widget.setMinimumWidth(420)
+        root = QVBoxLayout(form_widget)
+        root.setContentsMargins(0, 0, 0, 0)
 
         # Collection & filter box
         col_group = QGroupBox(tr("Earth Engine ImageCollection"), self)
@@ -274,7 +285,23 @@ class GEETemporalAssetsDialog(QDialog):
         self.lbl_status.setWordWrap(True)
         root.addWidget(self.lbl_status)
 
+        root.addStretch(1)
+
+        # Right-side contextual help panel
+        self.help_panel = HelpPanel(HELP_MODULE, self.splitter)
+        self.splitter.addWidget(form_widget)
+        self.splitter.addWidget(self.help_panel)
+        self.splitter.setStretchFactor(0, 3)
+        self.splitter.setStretchFactor(1, 2)
+        self.splitter.setSizes([520, 360])
+        outer.addWidget(self.splitter, 1)
+
         btn_row = QHBoxLayout()
+        self.btn_help = QPushButton(tr("Help"), self)
+        self.btn_help.setCheckable(True)
+        self.btn_help.setToolTip(tr("Show or hide the help panel"))
+        self.btn_help.toggled.connect(self._set_help_visible)
+        btn_row.addWidget(self.btn_help)
         btn_row.addStretch(1)
         self.btn_close = QPushButton(tr("Close"), self)
         self.btn_close.clicked.connect(self.reject)
@@ -284,7 +311,35 @@ class GEETemporalAssetsDialog(QDialog):
         self.btn_load.setDefault(True)
         self.btn_load.clicked.connect(self.start_loading)
         btn_row.addWidget(self.btn_load)
-        root.addLayout(btn_row)
+        outer.addLayout(btn_row)
+
+        # Every widget referenced by the help topics exists from here on
+        self._register_help_topics()
+
+        help_visible = settings.value(SETTING_HELP_VISIBLE, True, type=bool)
+        self.btn_help.setChecked(bool(help_visible))
+        self._set_help_visible(bool(help_visible))
+
+    def _register_help_topics(self) -> None:
+        """Link each form widget to its help topic (help/<lang>/gee_temporal/*.html)."""
+        topics = [
+            (self.txt_asset, "asset"),
+            (self.txt_property, "property"),
+            (self.spin_t_start, "time_range"),
+            (self.spin_t_end, "time_range"),
+            (self.txt_bands, "bands"),
+            (self.spin_min, "stretch"),
+            (self.spin_max, "stretch"),
+            (self.txt_prefix, "prefix"),
+            (self.chk_group, "group"),
+            (self.btn_load, "loading"),
+        ]
+        for widget, topic in topics:
+            self.help_panel.register_widget(widget, topic)
+
+    def _set_help_visible(self, visible: bool) -> None:
+        self.help_panel.setVisible(visible)
+        QgsSettings().setValue(SETTING_HELP_VISIBLE, bool(visible))
 
     def start_loading(self) -> None:
         try:

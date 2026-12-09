@@ -235,5 +235,33 @@ Do you want to install them now?</source><translation>Faltan instalar las siguie
     <message><source>Unknown error</source><translation>Error desconocido</translation></message>
     <message><source>e.g. my-gee-project-12345</source><translation>Ej: mi-proyecto-12345</translation></message>
     <message><source>e.g. user@gmail.com</source><translation>Ej: usuario@gmail.com</translation></message>
+    <message><source>The URL is empty.</source><translation>La URL está vacía.</translation></message>
+    <message><source>The URL must start with http:// or https://</source><translation>La URL debe comenzar con http:// o https://</translation></message>
+    <message><source>The URL must contain the {x}, {y} and {z} placeholders (or {q} for quadkeys).</source><translation>La URL debe contener los marcadores {x}, {y} y {z} (o {q} para quadkeys).</translation></message>
+    <message><source>Terms of use: {0}</source><translation>Términos de uso: {0}</translation></message>
+    <message><source>Terms of use</source><translation>Términos de uso</translation></message>
+    <message><source>Add custom XYZ source</source><translation>Añadir fuente XYZ personalizada</translation></message>
+    <message><source>Name (e.g. My orthophoto)</source><translation>Nombre (ej. Mi ortofoto)</translation></message>
+    <message><source>Max zoom</source><translation>Zoom máximo</translation></message>
+    <message><source>Add source</source><translation>Añadir fuente</translation></message>
+    <message><source>&lt;b&gt;Notice:&lt;/b&gt; third-party basemaps (Bing, Esri, Google) are subject to each provider's terms of use. MultiTimePIX only adds the tile URL to QGIS; you are responsible for using these services in compliance with their terms. Use the links next to each source to review them.</source><translation>&lt;b&gt;Aviso:&lt;/b&gt; los mapas base de terceros (Bing, Esri, Google) están sujetos a los términos de uso de cada proveedor. MultiTimePIX solo añade la URL de teselas a QGIS; el usuario es responsable de usar estos servicios conforme a sus términos. Use los enlaces junto a cada fuente para revisarlos.</translation></message>
+    <message><source>Remove</source><translation>Quitar</translation></message>
+    <message><source>Remove this custom source</source><translation>Quitar esta fuente personalizada</translation></message>
+    <message><source>Enter a name for the source.</source><translation>Ingrese un nombre para la fuente.</translation></message>
+    <message><source>A source named '{0}' already exists.</source><translation>Ya existe una fuente llamada '{0}'.</translation></message>
+    <message><source>No help available for this item.</source><translation>No hay ayuda disponible para este elemento.</translation></message>
+    <message><source>Help</source><translation>Ayuda</translation></message>
+    <message><source>General guide</source><translation>Guía general</translation></message>
+    <message><source>Show the general guide for this module</source><translation>Mostrar la guía general de este módulo</translation></message>
+    <message><source>Tip: click on a field to see its explanation here.</source><translation>Consejo: haga clic en un campo para ver aquí su explicación.</translation></message>
+    <message><source>Show or hide the help panel</source><translation>Mostrar u ocultar el panel de ayuda</translation></message>
+    <message><source>Propagate to later fields</source><translation>Propagar a campos posteriores</translation></message>
+    <message><source>When a class is assigned to a field of the selected series, copy it to all later fields of that series (never to earlier ones).</source><translation>Al asignar una clase a un campo de la serie seleccionada, se copia a todos los campos posteriores de esa serie (nunca a los anteriores).</translation></message>
+    <message><source>Fields whose name is this prefix followed by a number (e.g. yea2000, yea2001...). Other fields are only edited manually.</source><translation>Campos cuyo nombre es este prefijo seguido de un número (ej. yea2000, yea2001...). Los demás campos solo se editan manualmente.</translation></message>
+    <message><source>Series:</source><translation>Serie:</translation></message>
+    <message><source>All series</source><translation>Todas las series</translation></message>
+    <message><source>Class {0} assigned to {1} and propagated to {2} field(s) ({3}–{4}). Unsaved.</source><translation>Clase {0} asignada a {1} y propagada a {2} campo(s) ({3}–{4}). Sin guardar.</translation></message>
+    <message><source>Class {0} assigned to {1}. Unsaved.</source><translation>Clase {0} asignada a {1}. Sin guardar.</translation></message>
+    <message><source>Skipped (invalid type): {0}</source><translation>Omitidos (tipo no válido): {0}</translation></message>
 </context>
 </TS>

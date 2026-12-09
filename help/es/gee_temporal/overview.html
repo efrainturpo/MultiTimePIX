@@ -1,0 +1,21 @@
+<html><head><meta charset="utf-8"><style>body{font-family:sans-serif;font-size:10pt;} h3{margin:4px 0 6px 0;color:#1f5f8b;} code{background:#f0f0f0;} .ex{background:#eef6ee;border-left:3px solid #4a9a4a;padding:4px 6px;margin:6px 0;} .warn{background:#fff8e1;border-left:3px solid #f0c36d;padding:4px 6px;margin:6px 0;}</style></head><body>
+<h3>Cargar imágenes temporales de GEE: guía general</h3>
+<p>Este módulo carga una capa de QGIS por año a partir de una <b>ImageCollection</b> de Earth Engine que contiene mosaicos periódicos (por ejemplo, un mosaico anual por año). Cada capa se transmite como teselas XYZ generadas por Earth Engine.</p>
+<p><b>Antes de empezar</b></p>
+<ol>
+<li>Instale las dependencias de Python (módulo 1).</li>
+<li>Autentique Earth Engine con su proyecto de Google Cloud (módulo 2).</li>
+<li>Verifique que su cuenta o proyecto de Cloud tenga permiso de lectura sobre el asset.</li>
+</ol>
+<p><b>Pasos</b></p>
+<ol>
+<li><b>Asset ID</b>: ruta de la ImageCollection.</li>
+<li><b>Propiedad de filtro</b>: propiedad numérica que guarda el año.</li>
+<li><b>Tstart / Tend</b>: rango de años a cargar (inclusivo).</li>
+<li><b>Bandas RGB</b> y <b>Rango (Min / Máx)</b>: cómo se visualizan las imágenes.</li>
+<li><b>Prefijo de capa</b>: las capas se llamarán <code>Prefijo_Año</code>.</li>
+<li>Pulse <b>Cargar mosaicos en QGIS</b>.</li>
+</ol>
+<p>Haga clic en cualquier campo de la izquierda para ver aquí su explicación detallada.</p>
+<div class="warn">La visualización se procesa en los servidores de Earth Engine: necesita conexión a internet y las solicitudes cuentan en su uso de Earth Engine.</div>
+</body></html>

@@ -1,0 +1,13 @@
+<html><head><meta charset="utf-8"><style>body{font-family:sans-serif;font-size:10pt;} h3{margin:4px 0 6px 0;color:#1f5f8b;} code{background:#f0f0f0;} .ex{background:#eef6ee;border-left:3px solid #4a9a4a;padding:4px 6px;margin:6px 0;} .warn{background:#fff8e1;border-left:3px solid #f0c36d;padding:4px 6px;margin:6px 0;}</style></head><body>
+<h3>RGB bands</h3>
+<p>Band names used for the red, green and blue channels, separated by commas and <b>in that order</b>. You can also enter a single band to display it in grayscale.</p>
+<div class="ex">Examples (Landsat-type band names):<br>
+<code>swir1, nir, red</code>: false color; vegetation in green, bare soil in pink/brown.<br>
+<code>nir, red, green</code>: color infrared; vegetation in red.<br>
+<code>red, green, blue</code>: natural color.</div>
+<ul>
+<li>Use the band names <b>exactly as they are in your asset</b> (e.g. <code>SR_B6, SR_B5, SR_B4</code> if the bands were not renamed).</li>
+<li>To list them: <code>print(ee.ImageCollection('ID').first().bandNames());</code></li>
+</ul>
+<div class="warn">Error <i>"Pattern ... did not match any bands"</i>: one of the names does not exist in the images.</div>
+</body></html>

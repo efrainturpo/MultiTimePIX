@@ -1,0 +1,12 @@
+<html><head><meta charset="utf-8"><style>body{font-family:sans-serif;font-size:10pt;} h3{margin:4px 0 6px 0;color:#1f5f8b;} code{background:#f0f0f0;} .ex{background:#eef6ee;border-left:3px solid #4a9a4a;padding:4px 6px;margin:6px 0;} .warn{background:#fff8e1;border-left:3px solid #f0c36d;padding:4px 6px;margin:6px 0;}</style></head><body>
+<h3>Stretch (Min / Max)</h3>
+<p>Linear contrast stretch applied to all selected bands: values &le; <b>Min</b> are shown black, values &ge; <b>Max</b> are shown at full brightness.</p>
+<div class="ex">Example: <code>2000</code> to <code>5000</code> for reflectance scaled by 10 000.</div>
+<p>Indicative values depend on how your mosaics are scaled:</p>
+<ul>
+<li>Reflectance 0&ndash;1: try about <code>0</code> to <code>0.3</code>.</li>
+<li>Reflectance &times; 10 000: try about <code>0</code> to <code>3000</code> for natural color, higher for SWIR/NIR combinations.</li>
+</ul>
+<p>A robust option is to compute the 2nd and 98th percentiles of the bands over your area in the Code Editor and use them as Min and Max.</p>
+<p>Min must be strictly less than Max.</p>
+</body></html>

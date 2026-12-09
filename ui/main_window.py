@@ -269,6 +269,12 @@ class MultiTimePIXWindow(QMainWindow):
 
         self.field_editor.set_legend_entries(self.legend_panel.entries())
 
+        # The navigation/ID field is never modified by class propagation
+        self.point_browser.display_field_combo.currentIndexChanged.connect(
+            self._sync_protected_fields
+        )
+        self._sync_protected_fields()
+
         self._editor_legend_splitter.setStretchFactor(0, 4)
         self._editor_legend_splitter.setStretchFactor(1, 1)
         self._editor_legend_splitter.setSizes([470, 180])
@@ -488,6 +494,7 @@ class MultiTimePIXWindow(QMainWindow):
                 self.field_editor.load_feature(active_point_layer, current_fid)
             else:
                 self.field_editor.set_layer(active_point_layer)
+        self._sync_protected_fields()
         self._rebuild_overlay_menu(overlays)
         self._update_all_panel_layers()
 
@@ -730,7 +737,14 @@ class MultiTimePIXWindow(QMainWindow):
         for panel in self._panels:
             panel.set_active_point_marker(None)
         self.field_editor.set_layer(point_layer)
+        self._sync_protected_fields()
         self._update_all_panel_layers()
+
+    def _sync_protected_fields(self, *_args) -> None:
+        """Keep the editor aware of the navigation field so propagation never edits it."""
+        self.field_editor.set_protected_fields(
+            [self.point_browser.selected_display_field()]
+        )
 
     def _on_show_points_changed(self, _show: bool) -> None:
         self._update_all_panel_layers()

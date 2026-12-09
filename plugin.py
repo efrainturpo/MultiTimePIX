@@ -26,7 +26,7 @@ class MultiTimePIXPlugin:
     def __init__(self, iface):
         self.iface = iface
         self.plugin_dir = os.path.dirname(os.path.abspath(__file__))
-        self.icon_path = self._resolve_icon("icono1.png", "icon.png", "icon.svg")
+        self.icon_path = self._resolve_icon("multitimepix_icon.png", "icono1.png", "icon.png", "icon.svg")
         self.python_icon_path = self._resolve_icon("python.png")
         self.gee_icon_path = self._resolve_icon("gee.png")
         self.highres_icon_path = self._resolve_icon("highres.svg", "icon.png")

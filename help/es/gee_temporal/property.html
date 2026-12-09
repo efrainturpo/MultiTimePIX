@@ -1,0 +1,12 @@
+<html><head><meta charset="utf-8"><style>body{font-family:sans-serif;font-size:10pt;} h3{margin:4px 0 6px 0;color:#1f5f8b;} code{background:#f0f0f0;} .ex{background:#eef6ee;border-left:3px solid #4a9a4a;padding:4px 6px;margin:6px 0;} .warn{background:#fff8e1;border-left:3px solid #f0c36d;padding:4px 6px;margin:6px 0;}</style></head><body>
+<h3>Propiedad de filtro</h3>
+<p>Nombre de la propiedad de cada imagen que guarda el <b>año</b> (o periodo) del mosaico. Se usa para filtrar la colección y para nombrar las capas.</p>
+<div class="ex">Ejemplos: <code>Year</code>, <code>year</code>, <code>periodo</code></div>
+<ul>
+<li>El nombre distingue mayúsculas y minúsculas: <code>Year</code> y <code>year</code> son distintos.</li>
+<li>Se esperan valores numéricos. También se aceptan textos como <code>"2005"</code>, que se convierten a entero.</li>
+<li>Si varias imágenes comparten el mismo año, se combinan con <code>mosaic()</code>; donde se superponen, se muestra encima la última imagen de la colección.</li>
+</ul>
+<p>Para listar las propiedades de la colección en el Code Editor:</p>
+<p><code>print(ee.ImageCollection('ID').first().propertyNames());</code></p>
+</body></html>

@@ -1,0 +1,12 @@
+<html><head><meta charset="utf-8"><style>body{font-family:sans-serif;font-size:10pt;} h3{margin:4px 0 6px 0;color:#1f5f8b;} code{background:#f0f0f0;} .ex{background:#eef6ee;border-left:3px solid #4a9a4a;padding:4px 6px;margin:6px 0;} .warn{background:#fff8e1;border-left:3px solid #f0c36d;padding:4px 6px;margin:6px 0;}</style></head><body>
+<h3>Filter property</h3>
+<p>Name of the image property that stores the <b>year</b> (or period) of each mosaic. It is used to filter the collection and to name the layers.</p>
+<div class="ex">Examples: <code>Year</code>, <code>year</code>, <code>period</code></div>
+<ul>
+<li>The name is case-sensitive: <code>Year</code> and <code>year</code> are different.</li>
+<li>Numeric values are expected. Text values such as <code>"2005"</code> are also accepted and converted to integers.</li>
+<li>If several images share the same year, they are combined with <code>mosaic()</code>; where they overlap, the last image in the collection is shown on top.</li>
+</ul>
+<p>To list the properties of the collection in the Code Editor:</p>
+<p><code>print(ee.ImageCollection('ID').first().propertyNames());</code></p>
+</body></html>
