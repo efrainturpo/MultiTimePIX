@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
 """Validate MultiTimePIX against official QGIS Plugin Repository publishing requirements."""
 
+import ast
 import configparser
+import glob
 import os
 import re
 import sys
+import xml.etree.ElementTree as ET
 from typing import List
 
 REQUIRED_META_KEYS = [
@@ -81,9 +84,45 @@ def validate_repository_ready(repo_root: str) -> List[str]:
         if url_val and not (url_val.startswith("https://") or url_val.startswith("http://")):
             errors.append(f"metadata.txt '{url_key}' must be an http(s) URL: '{url_val}'")
 
+    for req_icon in ("resources/python.png", "resources/gee.png", "resources/icono1.png"):
+        if not os.path.isfile(os.path.join(repo_root, req_icon)):
+            errors.append(f"Missing module icon file: {req_icon}")
+
+    ts_path = os.path.join(repo_root, "i18n", "MultiTimePIX_es.ts")
     qm_path = os.path.join(repo_root, "i18n", "MultiTimePIX_es.qm")
+    if not os.path.isfile(ts_path):
+        errors.append("Missing translation source file: i18n/MultiTimePIX_es.ts")
     if not os.path.isfile(qm_path):
         errors.append("Missing compiled translation file: i18n/MultiTimePIX_es.qm")
+
+    if os.path.isfile(ts_path):
+        ts_root = ET.parse(ts_path).getroot()
+        ts_map = {
+            m.findtext("source"): (m.findtext("translation") or "").strip()
+            for m in ts_root.findall(".//message")
+        }
+        code_files = sorted(
+            glob.glob(os.path.join(repo_root, "*.py"))
+            + glob.glob(os.path.join(repo_root, "core", "*.py"))
+            + glob.glob(os.path.join(repo_root, "ui", "*.py"))
+        )
+        for py_file in code_files:
+            with open(py_file, "r", encoding="utf-8") as fh:
+                tree = ast.parse(fh.read(), filename=py_file)
+            for node in ast.walk(tree):
+                if (
+                    isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Name)
+                    and node.func.id == "tr"
+                    and node.args
+                    and isinstance(node.args[0], ast.Constant)
+                    and isinstance(node.args[0].value, str)
+                ):
+                    src = node.args[0].value
+                    if src not in ts_map:
+                        errors.append(f"Missing Spanish translation in .ts for: {src!r}")
+                    elif not ts_map[src]:
+                        errors.append(f"Empty Spanish translation in .ts for: {src!r}")
 
     return errors
 

@@ -7,7 +7,7 @@ import zipfile
 from compile_qm import compile_ts_to_qm
 from validate_plugin import validate_repository_ready
 
-EXCLUDE_DIRS = {".git", "__pycache__", "tests", "scripts", ".pytest_cache", "dist"}
+EXCLUDE_DIRS = {".git", "__pycache__", "tests", "scripts", "docs", ".pytest_cache", "dist"}
 EXCLUDE_EXTS = {".pyc", ".pyo", ".zip", ".db"}
 
 

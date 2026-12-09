@@ -18,11 +18,15 @@ from qgis.core import (
     QgsProject,
     QgsRasterLayer,
     QgsRectangle,
+    QgsSettings,
     QgsVectorLayer,
 )
 from qgis.gui import QgsMapCanvas
-from qgis.PyQt.QtCore import QCoreApplication, QSettings, Qt
-from qgis.PyQt.QtWidgets import QMainWindow
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from qgis.PyQt.QtCore import QCoreApplication, Qt
+from qgis.PyQt.QtWidgets import QMainWindow, QMenu, QToolBar
 
 # Allow importing MultiTimePIX as a top-level package from its parent directory
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -43,6 +47,18 @@ from MultiTimePIX.core.layer_utils import (
     transform_point,
 )
 from MultiTimePIX.scripts.validate_plugin import validate_repository_ready
+from MultiTimePIX.ui.gee_auth_dialog import GEEAuthDialog
+from MultiTimePIX.ui.gee_temporal_dialog import (
+    GEETemporalAssetsDialog,
+    GEETemporalLoadTask,
+    add_gee_tile_layers,
+    parse_rgb_bands,
+)
+from MultiTimePIX.ui.highres_imagery_dialog import (
+    HighResImageryDialog,
+    load_highres_layers,
+)
+from MultiTimePIX.ui.install_deps_dialog import find_missing_dependencies
 from MultiTimePIX.ui.legend_panel import LegendEntry
 from MultiTimePIX.ui.main_window import MultiTimePIXWindow
 
@@ -75,6 +91,8 @@ class _FakeIface:
         self._canvas = QgsMapCanvas(self._main_window)
         self._canvas.setDestinationCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
         self._canvas.setExtent(QgsRectangle(0.0, 0.0, 10.0, 10.0))
+        self._plugin_menu = QMenu("Plugins", self._main_window)
+        self.toolbars = []
         self.toolbar_actions = []
         self.menu_actions = []
 
@@ -83,6 +101,15 @@ class _FakeIface:
 
     def mapCanvas(self):
         return self._canvas
+
+    def pluginMenu(self):
+        return self._plugin_menu
+
+    def addToolBar(self, name):
+        tb = QToolBar(name, self._main_window)
+        self._main_window.addToolBar(tb)
+        self.toolbars.append(tb)
+        return tb
 
     def addToolBarIcon(self, action):
         self.toolbar_actions.append(action)
@@ -290,8 +317,15 @@ class TestMultiTimePIX(unittest.TestCase):
         iface = _FakeIface()
         plugin = MultiTimePIX.classFactory(iface)
         plugin.initGui()
-        self.assertEqual(len(iface.toolbar_actions), 1)
-        self.assertEqual(len(iface.menu_actions), 1)
+        self.assertEqual(len(plugin.actions), 5)
+        self.assertIsNotNone(plugin.menu)
+        self.assertIsNotNone(plugin.toolbar)
+        self.assertEqual(len(plugin.toolbar.actions()), 5)
+        self.assertTrue(plugin.actions[0].text().startswith("1."))
+        self.assertTrue(plugin.actions[1].text().startswith("2."))
+        self.assertTrue(plugin.actions[2].text().startswith("3."))
+        self.assertTrue(plugin.actions[3].text().startswith("4."))
+        self.assertTrue(plugin.actions[4].text().startswith("5."))
 
         plugin.run()
         self.assertIsNotNone(plugin.window)
@@ -299,15 +333,127 @@ class TestMultiTimePIX(unittest.TestCase):
 
         plugin.unload()
         self.assertIsNone(plugin.window)
-        self.assertEqual(len(iface.toolbar_actions), 0)
-        self.assertEqual(len(iface.menu_actions), 0)
+        self.assertIsNone(plugin.menu)
+        self.assertIsNone(plugin.toolbar)
+        self.assertEqual(len(plugin.actions), 0)
         iface.mainWindow().close()
+
+    def test_highres_and_gee_temporal_modules(self):
+        # Module 1: dependency check helper returns a list
+        self.assertIsInstance(find_missing_dependencies(), list)
+
+        # Module 2 & 4 dialogs instantiate cleanly
+        auth_dlg = GEEAuthDialog()
+        temp_dlg = GEETemporalAssetsDialog()
+        self.assertFalse(hasattr(temp_dlg, "txt_project"))
+        self.assertEqual(temp_dlg.txt_property.text(), "Year")
+        self.assertEqual(temp_dlg.spin_t_start.value(), 1985)
+        self.assertEqual(temp_dlg.spin_t_end.value(), 2026)
+        self.assertEqual(parse_rgb_bands("swir1, nir, red"), ["swir1", "nir", "red"])
+        auth_dlg.close()
+        temp_dlg.close()
+
+        # Module 3: high-resolution basemap selection & XYZ loading
+        hr_dlg = HighResImageryDialog()
+        self.assertEqual(
+            hr_dlg.selected_names(),
+            ["Bing VirtualEarth", "Esri Satellite", "Google Satellite"],
+        )
+        hr_dlg.close()
+
+        loaded_hr, failed_hr = load_highres_layers(
+            ["Bing VirtualEarth", "Esri Satellite", "Google Satellite"]
+        )
+        self.assertEqual(failed_hr, [])
+        self.assertEqual(len(loaded_hr), 3)
+        self.assertEqual(
+            [lyr.name() for lyr in loaded_hr],
+            ["Bing VirtualEarth", "Esri Satellite", "Google Satellite"],
+        )
+
+        # Module 4: GEE Temporal Asset task with mocked earthengine-api
+        class _FakeFilter:
+            @staticmethod
+            def gte(prop, val):
+                return ("gte", prop, val)
+
+            @staticmethod
+            def lte(prop, val):
+                return ("lte", prop, val)
+
+            @staticmethod
+            def eq(prop, val):
+                return ("eq", prop, val)
+
+        class _FakeImage:
+            def __init__(self, year_val):
+                self._year_val = year_val
+
+            def getMapId(self, vis_params):
+                self._vis = vis_params
+                return {
+                    "tile_fetcher": SimpleNamespace(
+                        url_format=f"https://earthengine.googleapis.com/v1/mock/{self._year_val}/tiles/{{z}}/{{x}}/{{y}}"
+                    )
+                }
+
+        class _FakeCollection:
+            def __init__(self, items):
+                self._items = list(items)
+
+            def filter(self, cond):
+                op, _prop, val = cond
+                if op == "gte":
+                    return _FakeCollection([y for y in self._items if y >= val])
+                if op == "lte":
+                    return _FakeCollection([y for y in self._items if y <= val])
+                if op == "eq":
+                    return _FakeCollection([y for y in self._items if y == val])
+                return self
+
+            def aggregate_array(self, _prop):
+                return SimpleNamespace(getInfo=lambda: list(self._items))
+
+            def mosaic(self):
+                return _FakeImage(self._items[0])
+
+        fake_ee = SimpleNamespace(
+            Initialize=lambda **kwargs: None,
+            Filter=_FakeFilter,
+            ImageCollection=lambda asset_id: _FakeCollection([1984, 1985, 1986, 2027]),
+        )
+
+        with patch.dict(sys.modules, {"ee": fake_ee}):
+            task = GEETemporalLoadTask(
+                asset_id="projects/ee-yury/assets/Maure/mosaics",
+                prop_name="Year",
+                t_start=1985,
+                t_end=2026,
+                bands=["swir1", "nir", "red"],
+                vmin=2000.0,
+                vmax=5000.0,
+                prefix="Mosaic",
+                project_id="ee-yury",
+            )
+            self.assertTrue(task.run())
+            self.assertEqual(
+                [name for name, _url in task.layer_specs],
+                ["Mosaic_1985", "Mosaic_1986"],
+            )
+            loaded_gee, failed_gee = add_gee_tile_layers(
+                task.layer_specs, group_name="GEE: Mosaic"
+            )
+            self.assertEqual(failed_gee, [])
+            self.assertEqual(
+                [lyr.name() for lyr in loaded_gee],
+                ["Mosaic_1985", "Mosaic_1986"],
+            )
 
     def test_publication_requirements_and_i18n(self):
         issues = validate_repository_ready(REPO_ROOT)
         self.assertEqual(issues, [])
 
-        settings = QSettings()
+        settings = QgsSettings()
         prev_locale = settings.value("locale/userLocale")
         settings.setValue("locale/userLocale", "es_PE")
         iface = _FakeIface()

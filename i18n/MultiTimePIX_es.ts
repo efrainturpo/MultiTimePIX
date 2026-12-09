@@ -75,7 +75,6 @@
     <message><source>Load</source><translation>Cargar</translation></message>
     <message><source>Load legend</source><translation>Cargar leyenda</translation></message>
     <message><source>Load legend from a JSON file</source><translation>Cargar leyenda desde archivo JSON</translation></message>
-    <message><source>MultiTimePIX Multi-Panel Viewer</source><translation>Visor Multipanel MultiTimePIX</translation></message>
     <message><source>MultiTimePIX Tools</source><translation>Herramientas MultiTimePIX</translation></message>
     <message><source>MultiTimePIX — Multi-Panel Image &amp; Point Viewer</source><translation>MultiTimePIX — Visor Multipanel de Imágenes y Puntos</translation></message>
     <message><source>Next consecutive point</source><translation>Siguiente punto consecutivo</translation></message>
@@ -136,5 +135,105 @@
     <message><source>click with Inspect</source><translation>clic con Inspeccionar</translation></message>
     <message><source>{0} band(s) | {1}</source><translation>{0} banda(s) | {1}</translation></message>
     <message><source>Keep current zoom</source><translation>Mantener zoom actual</translation></message>
+    <message><source>1. Install Python Dependencies...</source><translation>1. Instalar dependencias de Python...</translation></message>
+    <message><source>2. Authenticate Google Earth Engine</source><translation>2. Autenticar Google Earth Engine</translation></message>
+    <message><source>3. Load High-Resolution Imagery</source><translation>3. Cargar imágenes de alta resolución</translation></message>
+    <message><source>4. Load GEE Temporal Imagery Asset</source><translation>4. Cargar asset temporal de imágenes GEE</translation></message>
+    <message><source>5. Multi-Panel Image &amp; Point Viewer</source><translation>5. Panel múltiple de inspección</translation></message>
+    <message><source>&lt;b&gt;Installation completed successfully!&lt;/b&gt; Please &lt;b&gt;RESTART QGIS&lt;/b&gt; to apply changes.</source><translation>&lt;b&gt;¡Instalación completada con éxito!&lt;/b&gt; Por favor, &lt;b&gt;REINICIA QGIS&lt;/b&gt; para aplicar los cambios.</translation></message>
+    <message><source>&lt;b&gt;Installation finished with errors.&lt;/b&gt; Check the console output below for details.</source><translation>&lt;b&gt;La instalación terminó con errores.&lt;/b&gt; Revisa la consola de abajo para más detalles.</translation></message>
+    <message><source>All required Python dependencies are already installed.</source><translation>Todas las dependencias de Python requeridas ya están instaladas.</translation></message>
+    <message><source>Asset ID:</source><translation>Asset ID:</translation></message>
+    <message><source>Attention</source><translation>Atención</translation></message>
+    <message><source>Authenticate with Google and verify connection</source><translation>Autenticar con Google y verificar conexión</translation></message>
+    <message><source>Authenticating Google Earth Engine</source><translation>Autenticando Google Earth Engine</translation></message>
+    <message><source>Authentication Failed</source><translation>Fallo en autenticación</translation></message>
+    <message><source>Authentication failed:
+
+{0}</source><translation>La autenticación falló:
+
+{0}</translation></message>
+    <message><source>Available sources</source><translation>Fuentes disponibles</translation></message>
+    <message><source>Check and install Python packages required by MultiTimePIX</source><translation>Verificar e instalar bibliotecas de Python requeridas por MultiTimePIX</translation></message>
+    <message><source>Clear selection</source><translation>Limpiar selección</translation></message>
+    <message><source>Close</source><translation>Cerrar</translation></message>
+    <message><source>Close (Installation in progress...)</source><translation>Cerrar (Instalación en progreso...)</translation></message>
+    <message><source>Configuration saved successfully.</source><translation>Configuración guardada exitosamente.</translation></message>
+    <message><source>Configure Gmail/Project ID and authenticate Google Earth Engine</source><translation>Configurar correo Gmail / ID de proyecto y autenticar Google Earth Engine</translation></message>
+    <message><source>Configure your Gmail account and Google Cloud Project ID. If this is your first time, click Authenticate to grant API permissions.</source><translation>Configura tu cuenta de correo y tu ID de Proyecto de Google Cloud. Si es tu primera vez, haz clic en Autenticar para conceder permisos a la API.</translation></message>
+    <message><source>Could not load GEE temporal mosaics:
+
+{0}</source><translation>No se pudieron cargar los mosaicos temporales de GEE:
+
+{0}</translation></message>
+    <message><source>Dependencies Complete</source><translation>Dependencias completas</translation></message>
+    <message><source>Earth Engine ImageCollection</source><translation>ImageCollection de Earth Engine</translation></message>
+    <message><source>Enter 3 comma-separated RGB bands (e.g. swir1, nir, red) or 1 single band.</source><translation>Ingrese 3 bandas RGB separadas por coma (ej. swir1, nir, red) o 1 banda.</translation></message>
+    <message><source>Error</source><translation>Error</translation></message>
+    <message><source>Error Loading GEE Asset</source><translation>Error al cargar asset de GEE</translation></message>
+    <message><source>Filter property:</source><translation>Propiedad de filtro:</translation></message>
+    <message><source>GEE Configuration &amp; Authentication</source><translation>Configuración y autenticación GEE</translation></message>
+    <message><source>GEE Project ID:</source><translation>ID del proyecto GEE:</translation></message>
+    <message><source>Gmail address:</source><translation>Correo GMAIL:</translation></message>
+    <message><source>Google Earth Engine authentication completed successfully.</source><translation>Autenticación con Google Earth Engine completada correctamente.</translation></message>
+    <message><source>Group loaded mosaics in QGIS Layer Tree</source><translation>Agrupar mosaicos cargados en el panel de capas de QGIS</translation></message>
+    <message><source>Installing MultiTimePIX Dependencies</source><translation>Instalando dependencias de MultiTimePIX</translation></message>
+    <message><source>Installing required packages: &lt;b&gt;{0}&lt;/b&gt;&lt;br&gt;Please wait and do not close this window.</source><translation>Instalando paquetes requeridos: &lt;b&gt;{0}&lt;/b&gt;&lt;br&gt;Por favor espera y no cierres esta ventana.</translation></message>
+    <message><source>Layer prefix:</source><translation>Prefijo de capa:</translation></message>
+    <message><source>Load GEE Temporal Imagery Asset</source><translation>Cargar asset temporal de imágenes GEE</translation></message>
+    <message><source>Load High-Resolution Imagery</source><translation>Cargar imágenes de alta resolución</translation></message>
+    <message><source>Load Mosaics into QGIS</source><translation>Cargar mosaicos en QGIS</translation></message>
+    <message><source>Load multi-temporal mosaic layers from a Google Earth Engine ImageCollection</source><translation>Cargar capas de mosaicos multitemporales desde una ImageCollection de Google Earth Engine</translation></message>
+    <message><source>Load selected</source><translation>Cargar seleccionadas</translation></message>
+    <message><source>Loaded {0} GEE mosaic layer(s) into QGIS.</source><translation>Se cargaron {0} capa(s) de mosaico GEE en QGIS.</translation></message>
+    <message><source>Loaded {0} high-resolution layer(s) into QGIS.</source><translation>Se cargaron {0} capa(s) de alta resolución en QGIS.</translation></message>
+    <message><source>Loaded {0} layer(s). Failed: {1}</source><translation>Cargadas {0} capa(s). Fallaron: {1}</translation></message>
+    <message><source>Loaded {0} mosaic layer(s) into QGIS.</source><translation>Se cargaron {0} capa(s) de mosaico en QGIS.</translation></message>
+    <message><source>Loading GEE temporal mosaics</source><translation>Cargando mosaicos temporales GEE</translation></message>
+    <message><source>Max:</source><translation>Máx:</translation></message>
+    <message><source>Min value must be strictly less than Max value.</source><translation>El valor Min debe ser estrictamente menor que Max.</translation></message>
+    <message><source>Min:</source><translation>Mín:</translation></message>
+    <message><source>Module 'earthengine-api' was not found. Install Python dependencies first.</source><translation>No se encontró el módulo 'earthengine-api'. Instala primero las dependencias de Python.</translation></message>
+    <message><source>MultiTimePIX</source><translation>MultiTimePIX</translation></message>
+    <message><source>MultiTimePIX - Install Dependencies</source><translation>MultiTimePIX - Instalar dependencias</translation></message>
+    <message><source>No images found in '{0}' for property '{1}' between {2} and {3}.</source><translation>No se encontraron imágenes en '{0}' para la propiedad '{1}' entre {2} y {3}.</translation></message>
+    <message><source>Operation canceled or failed.</source><translation>Operación cancelada o fallida.</translation></message>
+    <message><source>Partial Load</source><translation>Carga parcial</translation></message>
+    <message><source>Please enter a filter property name (e.g. Year).</source><translation>Ingrese el nombre de la propiedad de filtro (ej. Year).</translation></message>
+    <message><source>Please enter a valid Earth Engine Asset ID.</source><translation>Ingrese un Asset ID válido de Earth Engine.</translation></message>
+    <message><source>Please enter a valid GEE Project ID (Google Cloud Project) to continue.</source><translation>Debes ingresar un ID de Proyecto GEE válido para continuar.</translation></message>
+    <message><source>Querying Earth Engine ImageCollection...</source><translation>Consultando ImageCollection en Earth Engine...</translation></message>
+    <message><source>RGB Visualization &amp; Layer Naming</source><translation>Visualización RGB y nombre de capas</translation></message>
+    <message><source>RGB bands:</source><translation>Bandas RGB:</translation></message>
+    <message><source>Save configuration</source><translation>Guardar configuración</translation></message>
+    <message><source>Saved</source><translation>Guardado</translation></message>
+    <message><source>Select all</source><translation>Seleccionar todas</translation></message>
+    <message><source>Select and load Bing VirtualEarth, Esri Satellite, or Google Satellite</source><translation>Seleccionar y cargar Bing VirtualEarth, Esri Satellite o Google Satellite</translation></message>
+    <message><source>Select at least one imagery source to load.</source><translation>Seleccione al menos una fuente de imágenes para cargar.</translation></message>
+    <message><source>Select the high-resolution satellite basemaps to load into QGIS:</source><translation>Seleccione los mapas base satelitales de alta resolución a cargar en QGIS:</translation></message>
+    <message><source>Starting dependency installation...
+</source><translation>Iniciando instalación de dependencias...
+</translation></message>
+    <message><source>Stretch:</source><translation>Rango (Min/Máx):</translation></message>
+    <message><source>Success</source><translation>Éxito</translation></message>
+    <message><source>Target directory: {0}
+</source><translation>Directorio destino: {0}
+</translation></message>
+    <message><source>Tend:</source><translation>Tfinal:</translation></message>
+    <message><source>The following Python libraries are missing:
+
+{0}
+
+Do you want to install them now?</source><translation>Faltan instalar las siguientes bibliotecas de Python:
+
+{0}
+
+¿Desea instalarlas ahora?</translation></message>
+    <message><source>Time range:</source><translation>Rango temporal:</translation></message>
+    <message><source>Tstart must be less than or equal to Tend.</source><translation>Tinicial debe ser menor o igual que Tfinal.</translation></message>
+    <message><source>Tstart:</source><translation>Tinicial:</translation></message>
+    <message><source>Unknown error</source><translation>Error desconocido</translation></message>
+    <message><source>e.g. my-gee-project-12345</source><translation>Ej: mi-proyecto-12345</translation></message>
+    <message><source>e.g. user@gmail.com</source><translation>Ej: usuario@gmail.com</translation></message>
 </context>
 </TS>
